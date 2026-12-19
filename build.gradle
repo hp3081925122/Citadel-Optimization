@@ -1,0 +1,186 @@
+// 1.20.1 Forge Citadel 优化模组构建脚本。
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+    id 'org.spongepowered.mixin' version '0.7.+'
+}
+
+repositories {
+    maven {
+        url = 'https://www.cursemaven.com'
+        content {
+            includeGroup 'curse.maven'
+        }
+    }
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content {
+            includeGroup 'maven.modrinth'
+        }
+    }
+}
+
+version = project.mod_version
+group = project.mod_group_id
+
+base {
+    archivesName = "${project.mod_id}-${project.minecraft_version}-forge"
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: project.mapping_channel, version: project.mapping_version
+    copyIdeResources = true
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'info'
+            // 依赖模组的 Mixin refmap 是 SRG 名，开发环境需重映射到官方名
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
+
+            mods {
+                "${project.mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        client {
+            property 'forge.enabledGameTestNamespaces', project.mod_id
+            jvmArg '-Dcitadelopt.diag=true'
+            if (project.hasProperty('clientDiag')) {
+                jvmArg '-Dcitadelopt.clientdiag=true'
+                jvmArg '-Dcitadelopt.clientdiag.exit=true'
+            }
+        }
+
+        server {
+            args '--nogui'
+            jvmArg '-Dcitadelopt.diag=true'
+        }
+
+        gameTestServer {
+            property 'forge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        data {
+            workingDirectory project.file('run-data')
+            args '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+        }
+    }
+}
+
+mixin {
+    add sourceSets.main, 'citadelopt.refmap.json'
+    // -PnoOpt：开发运行时不加载本模组的 Mixin，用于跑未优化基线对照
+    if (!project.hasProperty('noOpt')) {
+        config 'citadelopt.mixins.json'
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+// 允许自动化测试脚本通过标准输入向 runServer 发送 spark 与诊断命令
+tasks.matching { it.name == 'runServer' }.configureEach { standardInput = System.in }
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    implementation fg.deobf("curse.maven:jei-238222:8778011")
+    // Just Enough Characters 为客户端专用模组，runServer 时自动排除以避免专用服务端加载失败
+    if (!gradle.startParameter.taskNames.any { it.toLowerCase().contains('server') }) {
+        implementation fg.deobf("curse.maven:just-enough-characters-250702:8771525")
+    }
+    implementation fg.deobf("curse.maven:jade-324717:8479276")
+    // 必需前置：Citadel 2.6.3
+    implementation fg.deobf("curse.maven:citadel-331936:7476570")
+
+    // 开发联调与兼容性测试依赖（仅 runtimeOnly，不写入 mods.toml）：Alex 旗下全部 5 款依赖 Citadel 的 1.20.1 模组
+    if (project.hasProperty('withAlexMods')) {
+        runtimeOnly fg.deobf("curse.maven:alexs-caves-924854:5848216")
+        runtimeOnly fg.deobf("curse.maven:alexs-mobs-426558:5698791")
+        runtimeOnly fg.deobf("curse.maven:ice-and-fire-dragons-264231:5633453")
+        runtimeOnly fg.deobf("curse.maven:domestication-innovation-591149:4911955")
+        runtimeOnly fg.deobf("curse.maven:rats-323596:5904296")
+    }
+    // 性能采样与压测工具
+    runtimeOnly fg.deobf("maven.modrinth:spark:1.10.53-forge")
+    runtimeOnly fg.deobf("maven.modrinth:chunky:4FTDk9wv")
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    filteringCharset = 'UTF-8'
+    def replaceProperties = [
+            minecraft_version: project.minecraft_version,
+            minecraft_version_range: project.minecraft_version_range,
+            forge_version: project.forge_version,
+            forge_version_range: project.forge_version_range,
+            loader_version_range: project.loader_version_range,
+            mod_id: project.mod_id,
+            mod_name: project.mod_name,
+            mod_license: project.mod_license,
+            mod_version: project.mod_version,
+            mod_authors: project.mod_authors,
+            mod_description: project.mod_description
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    // 诊断与基准命令仅在开发环境使用，不打入正式 jar
+    exclude 'com/hp/citadelopt/diag/**'
+
+    manifest {
+        attributes([
+                'Specification-Title': project.mod_id,
+                'Specification-Vendor': project.mod_authors,
+                'Specification-Version': '1',
+                'Implementation-Title': project.name,
+                'Implementation-Version': project.jar.archiveVersion,
+                'Implementation-Vendor': project.mod_authors,
+                'MixinConfigs': 'citadelopt.mixins.json'
+        ])
+    }
+    finalizedBy 'reobfJar'
+}
+
+// 校验正式 jar 内必须包含 citadelopt.refmap.json，防止增量编译漏打 refmap
+def checkRefmap = tasks.register('checkRefmap') {
+    def jarFile = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    inputs.file(jarFile)
+    doLast {
+        if (zipTree(jarFile.get().asFile).matching { include 'citadelopt.refmap.json' }.isEmpty()) {
+            throw new GradleException("jar 缺少 citadelopt.refmap.json，请运行 gradlew compileJava --rerun build")
+        }
+    }
+}
+tasks.matching { it.name == 'reobfJar' }.configureEach { finalizedBy checkRefmap }
+tasks.named('build').configure { dependsOn checkRefmap }
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            artifact jar
+        }
+    }
+    repositories {
+        maven {
+            url "file://${project.projectDir}/mcmodsrepo"
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

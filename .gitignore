@@ -1,0 +1,38 @@
+# eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
+
+# idea
+out
+*.ipr
+*.iws
+*.iml
+.idea
+
+# gradle
+build
+.gradle
+
+# other
+eclipse
+run
+
+# Files from Forge MDK
+forge*changelog.txt
+run-data/
+logs/
+crash-reports/
+mcmodsrepo/
+*.log
+*.hprof
+*.jfr
+hs_err_pid*
+.env
+.env.*
+
+# 本地上传工具、请求和账号信息不提交
+curseforge/
