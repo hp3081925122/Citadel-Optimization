@@ -18,7 +18,7 @@ public abstract class WebHelperMixin {
     @Inject(method = "getURLContents", at = @At("HEAD"), cancellable = true)
     private static void citadelopt$asyncPatreon(String urlString, String backupFileLoc,
                                                 CallbackInfoReturnable<BufferedReader> cir) {
-        if (!OptConfig.asyncPatreonFetch) {
+        if (!OptConfig.localPatronListOnly && !OptConfig.asyncPatreonFetch) {
             return;
         }
         if (PatreonAsync.isCitadelList(urlString, backupFileLoc)) {

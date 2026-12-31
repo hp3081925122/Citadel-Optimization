@@ -2,6 +2,7 @@ package com.hp.citadelopt.web;
 
 import com.github.alexthe666.citadel.Citadel;
 import com.github.alexthe666.citadel.web.WebHelper;
+import com.hp.citadelopt.OptConfig;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -74,10 +75,14 @@ public final class PatreonAsync {
             }
             PatreonNames names = new PatreonNames(initial);
             Citadel.PATREONS = names;
-            Object initialVersion = names.version();
-            Thread worker = new Thread(() -> fetchRemotePatreons(urlString, names, initialVersion), "CitadelOpt-Patreon-Fetch");
-            worker.setDaemon(true);
-            worker.start();
+            if (!OptConfig.localPatronListOnly) {
+                Object initialVersion = names.version();
+                Thread worker = new Thread(() -> fetchRemotePatreons(urlString, names, initialVersion), "CitadelOpt-Patreon-Fetch");
+                worker.setDaemon(true);
+                worker.start();
+            } else {
+                LOGGER.debug("Using bundled Citadel patron list with {} entries", names.size());
+            }
         }
         // 原版会将读取结果逐行加入共享列表，初值已发布，此处让它直接读到结尾。
         return new BufferedReader(new StringReader(""));

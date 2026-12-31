@@ -1,3 +1,11 @@
+## 1.0.2
+
+- Set `misc.localPatronListOnly` to `true` in `config/citadelopt-common.toml` to use the bundled supporter list without a network request. Restart to apply. The default behavior stays the same.
+
+---
+
+- 在 `config/citadelopt-common.toml` 中将 `misc.localPatronListOnly` 设为 `true`，重启后只读取内置赞助名单，跳过联网更新。默认行为保持不变。
+
 ## 1.0.1
 
 - Requires Citadel 2.6.2 or later and Forge 47.3.10 or later. Incompatible versions are detected before world generation.

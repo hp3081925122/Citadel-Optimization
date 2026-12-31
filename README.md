@@ -7,6 +7,7 @@ A performance and stability add-on for [Citadel](https://www.curseforge.com/mine
 - Install on the client, the dedicated server, or both. Rendering changes run on the client.
 - Edit `config/citadelopt-common.toml` to tune the queue size and other options. Lowering the queue limit lets pending requests finish.
 - If Alex’s Caves Optimization is installed, it handles the overlapping surface rules.
+- Set `misc.localPatronListOnly` to `true` to use the bundled patron list without contacting GitHub. This overrides `asyncPatreonFetch` after a restart and defaults to `false`.
 
 [Download on CurseForge](https://www.curseforge.com/minecraft/mc-mods/citadel-optimization) · [Release notes](CHANGELOG.md)
 
@@ -21,6 +22,7 @@ A performance and stability add-on for [Citadel](https://www.curseforge.com/mine
 - 可装在客户端、专用服务端或两端。模型渲染相关优化仅在客户端生效。
 - 配置位于 `config/citadelopt-common.toml`。调低容量时，已有任务会继续执行，队列低于新上限后恢复接收请求。
 - 与 Alex’s Caves Optimization 同时安装时，重叠的地表规则优化由后者处理。
+- 将 `misc.localPatronListOnly` 设为 `true` 后只使用内置赞助名单。此项默认关闭，开启时优先于 `asyncPatreonFetch`，重启生效。
 
 ## 开发与验证
 

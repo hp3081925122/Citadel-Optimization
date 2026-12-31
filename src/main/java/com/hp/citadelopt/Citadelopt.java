@@ -28,7 +28,7 @@ public final class Citadelopt {
         modBus.addListener((ModConfigEvent.Reloading e) -> OptConfig.onLoad(e));
 
         modBus.addListener((FMLLoadCompleteEvent event) -> {
-            if (!OptConfig.asyncPatreonFetch && OptConfig.fixClientLeaksAndCache) {
+            if (!OptConfig.localPatronListOnly && !OptConfig.asyncPatreonFetch && OptConfig.fixClientLeaksAndCache) {
                 event.enqueueWork(PatreonAsync::indexSynchronousList);
             }
         });

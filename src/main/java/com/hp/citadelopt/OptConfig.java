@@ -21,6 +21,7 @@ public final class OptConfig {
     private static final ForgeConfigSpec.BooleanValue FAST_PATHFINDING_SEARCH;
     private static final ForgeConfigSpec.BooleanValue NARROW_NETWORK_BROADCASTS;
     private static final ForgeConfigSpec.BooleanValue ASYNC_PATREON_FETCH;
+    private static final ForgeConfigSpec.BooleanValue LOCAL_PATRON_LIST_ONLY;
     private static final ForgeConfigSpec.BooleanValue FAST_SPAWN_BIOME_DATA;
     private static final ForgeConfigSpec.BooleanValue SKIP_EMPTY_ENTITY_NBT;
     private static final ForgeConfigSpec.BooleanValue FAST_LEG_SOLVER;
@@ -41,6 +42,7 @@ public final class OptConfig {
     public static volatile boolean fastPathfindingSearch = true;
     public static volatile boolean narrowNetworkBroadcasts = true;
     public static volatile boolean asyncPatreonFetch = true;
+    public static volatile boolean localPatronListOnly;
     public static volatile boolean fastSpawnBiomeData = true;
     public static volatile boolean skipEmptyEntityNbt = true;
     public static volatile boolean fastLegSolver = true;
@@ -130,6 +132,8 @@ public final class OptConfig {
                 "Fetch Citadel patreon.txt asynchronously on a daemon thread so startup never stalls waiting for GitHub HTTP timeout, and fix Citadel's broken fallback ClassLoader NPE.",
                 "将 Citadel 启动阶段同步请求 GitHub patreon.txt 改为守护线程异步加载，避免启动卡顿数秒，同时修复其兜底加载类加载器空指针错误。")
                 .define("asyncPatreonFetch", true);
+        LOCAL_PATRON_LIST_ONLY = b.comment("只使用 Citadel 内置赞助名单，保留本地查询，不再请求远端名单。优先于 asyncPatreonFetch，重启生效。")
+                .define("localPatronListOnly", false);
         FAST_SPAWN_BIOME_DATA = b.comment(
                 "Pre-parse TagKey/ResourceLocation, short-circuit, and cache SpawnBiomeData.matches per biome holder (benefits Alex's Mobs and Ice and Fire).",
                 "预解析并按群系缓存 SpawnBiomeData.matches 判定结果，消除 Stream 与字符串转换开销（惠及 Alex 的生物与冰火传说）。")
@@ -168,6 +172,7 @@ public final class OptConfig {
         fastPathfindingSearch = FAST_PATHFINDING_SEARCH.get();
         narrowNetworkBroadcasts = NARROW_NETWORK_BROADCASTS.get();
         asyncPatreonFetch = ASYNC_PATREON_FETCH.get();
+        localPatronListOnly = LOCAL_PATRON_LIST_ONLY.get();
         fastSpawnBiomeData = FAST_SPAWN_BIOME_DATA.get();
         skipEmptyEntityNbt = SKIP_EMPTY_ENTITY_NBT.get();
         fastLegSolver = FAST_LEG_SOLVER.get();
